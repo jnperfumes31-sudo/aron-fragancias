@@ -1978,6 +1978,96 @@ body::after {
     background: linear-gradient(180deg, var(--accent-2), var(--accent-1));
 }
 
+/* ─── Paginación ──────────────────────────────────────────────────────────── */
+.pagination-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    margin-bottom: 1rem;
+}
+
+.pagination {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.page-btn {
+    min-width: 42px;
+    height: 42px;
+    padding: 0 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    backdrop-filter: blur(10px);
+}
+
+.page-btn:hover:not(.disabled):not(.active) {
+    background: rgba(201, 162, 77, 0.15);
+    border-color: var(--gold);
+    color: var(--gold);
+    box-shadow: 0 0 12px rgba(201, 162, 77, 0.25);
+    transform: translateY(-2px);
+}
+
+.page-btn.active {
+    background: linear-gradient(135deg, var(--gold), var(--gold-accent));
+    border-color: transparent;
+    color: var(--bg-darker);
+    font-weight: 800;
+    box-shadow: 0 4px 16px rgba(201, 162, 77, 0.45);
+    cursor: default;
+}
+
+.page-btn.disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.page-arrow {
+    font-size: 0.8rem;
+}
+
+.page-ellipsis {
+    min-width: 32px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    letter-spacing: 2px;
+    user-select: none;
+}
+
+.pagination-info {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+@media (max-width: 480px) {
+    .page-btn {
+        min-width: 36px;
+        height: 36px;
+        font-size: 0.8rem;
+    }
+}
+
 /* Selection */
 ::selection {
     background: var(--accent-1);

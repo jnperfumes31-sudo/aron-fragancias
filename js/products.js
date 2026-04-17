@@ -3,10 +3,12 @@ let allProducts = [];
 let filteredProducts = [];
 let currentCategory = 'all';
 let currentSearchTerm = '';
+let currentPage = 1;
+const PRODUCTS_PER_PAGE = 20;
 
 let productsGrid, searchInput, searchBtn,
     categoryFiltersContainer, loadingState,
-    errorState, emptyState, productsCount, retryBtn;
+    errorState, emptyState, productsCount, retryBtn, paginationContainer;
 
 function resolveDOM() {
     productsGrid             = document.getElementById('productsGrid');
@@ -18,6 +20,7 @@ function resolveDOM() {
     emptyState               = document.getElementById('emptyState');
     productsCount            = document.getElementById('productsCount');
     retryBtn                 = document.getElementById('retryBtn');
+    paginationContainer      = document.getElementById('paginationContainer');
 }
 
 // ─── Inicialización ─────────────────────────────────────────────────────────
@@ -146,13 +149,102 @@ function renderProducts() {
     if (filteredProducts.length === 0) {
         productsGrid.innerHTML = '';
         updateProductsCount(0);
+        renderPagination(0);
         setUIState('empty');
         return;
     }
 
+    const totalPages = Math.ceil(filteredProducts.length / PRODUCTS_PER_PAGE);
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const start = (currentPage - 1) * PRODUCTS_PER_PAGE;
+    const end   = start + PRODUCTS_PER_PAGE;
+    const pageProducts = filteredProducts.slice(start, end);
+
     setUIState('ready');
-    updateProductsCount(filteredProducts.length);
-    productsGrid.innerHTML = filteredProducts.map(createProductCard).join('');
+    updateProductsCount(filteredProducts.length, start + 1, Math.min(end, filteredProducts.length));
+    productsGrid.innerHTML = pageProducts.map(createProductCard).join('');
+    renderPagination(totalPages);
+}
+
+// ─── Paginación ───────────────────────────────────────────────────────────────
+function renderPagination(totalPages) {
+    if (!paginationContainer) return;
+
+    if (totalPages <= 1) {
+        paginationContainer.innerHTML = '';
+        return;
+    }
+
+    const buttons = [];
+
+    // Botón anterior
+    buttons.push(`
+        <button class="page-btn page-arrow ${currentPage === 1 ? 'disabled' : ''}" 
+                data-page="${currentPage - 1}" 
+                ${currentPage === 1 ? 'disabled' : ''} 
+                aria-label="Página anterior">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+    `);
+
+    // Números de página con lógica de puntos suspensivos
+    const range = getPageRange(currentPage, totalPages);
+    range.forEach(item => {
+        if (item === '...') {
+            buttons.push(`<span class="page-ellipsis">…</span>`);
+        } else {
+            buttons.push(`
+                <button class="page-btn ${item === currentPage ? 'active' : ''}" 
+                        data-page="${item}" 
+                        aria-label="Página ${item}" 
+                        aria-current="${item === currentPage ? 'page' : 'false'}">
+                    ${item}
+                </button>
+            `);
+        }
+    });
+
+    // Botón siguiente
+    buttons.push(`
+        <button class="page-btn page-arrow ${currentPage === totalPages ? 'disabled' : ''}" 
+                data-page="${currentPage + 1}" 
+                ${currentPage === totalPages ? 'disabled' : ''} 
+                aria-label="Página siguiente">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+    `);
+
+    paginationContainer.innerHTML = `
+        <div class="pagination">
+            ${buttons.join('')}
+        </div>
+        <p class="pagination-info">Página ${currentPage} de ${totalPages}</p>
+    `;
+
+    paginationContainer.querySelectorAll('.page-btn:not(.disabled)').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const page = Number(btn.dataset.page);
+            if (page >= 1 && page <= totalPages && page !== currentPage) {
+                currentPage = page;
+                renderProducts();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        });
+    });
+}
+
+function getPageRange(current, total) {
+    if (total <= 7) {
+        return Array.from({ length: total }, (_, i) => i + 1);
+    }
+    if (current <= 4) {
+        return [1, 2, 3, 4, 5, '...', total];
+    }
+    if (current >= total - 3) {
+        return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+    }
+    return [1, '...', current - 1, current, current + 1, '...', total];
 }
 
 // ─── Tarjeta de producto ─────────────────────────────────────────────────────
@@ -236,6 +328,7 @@ function createProductCard(product) {
 // ─── Handlers de búsqueda y filtro ──────────────────────────────────────────
 function handleSearch() {
     currentSearchTerm = searchInput.value.trim().toLowerCase();
+    currentPage = 1;
     applyFiltersAndSort();
     renderProducts();
 }
@@ -249,6 +342,7 @@ function handleCategoryFilter(e) {
         b.classList.toggle('active', b.dataset.category === currentCategory)
     );
 
+    currentPage = 1;
     applyFiltersAndSort();
     renderProducts();
 }
@@ -342,8 +436,12 @@ function parseStockValue(value) {
     return Number.isFinite(parsed) ? parsed : null;
 }
 
-function updateProductsCount(count) {
-    productsCount.textContent = `${count} producto${count !== 1 ? 's' : ''} encontrado${count !== 1 ? 's' : ''}`;
+function updateProductsCount(total, from, to) {
+    if (total === 0) {
+        productsCount.textContent = `0 productos encontrados`;
+        return;
+    }
+    productsCount.textContent = `Mostrando ${from}–${to} de ${total} producto${total !== 1 ? 's' : ''}${total !== 1 ? '' : ''}`;
 }
 
 // Escapa caracteres que podrían romper atributos HTML o inyectar código
